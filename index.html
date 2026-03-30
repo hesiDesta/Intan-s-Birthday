@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday 💙</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400;500&family=Sacramento&display=swap" rel="stylesheet">
+<style>
+  /* ─── RESET & BASE ─────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --b0: #f0f7ff;
+    --b1: #ddeeff;
+    --b2: #b8d9f8;
+    --b3: #7ab8f5;
+    --b4: #4a9de0;
+    --b5: #2176ae;
+    --glass: rgba(255,255,255,0.55);
+    --glass-border: rgba(255,255,255,0.75);
+    --shadow: 0 8px 40px rgba(74,157,224,0.18);
+    --radius: 24px;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--b0);
+    color: #2a3a50;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* ─── CUSTOM CURSOR ────────────────────────────── */
+  #cursor {
+    position: fixed; width: 14px; height: 14px;
+    background: var(--b4); border-radius: 50%;
+    pointer-events: none; z-index: 99999;
+    transform: translate(-50%,-50%);
+    transition: transform 0.08s, width 0.2s, height 0.2s, opacity 0.2s;
+    mix-blend-mode: multiply;
+  }
+  #cursor-ring {
+    position: fixed; width: 36px; height: 36px;
+    border: 2px solid var(--b3); border-radius: 50%;
+    pointer-events: none; z-index: 99998;
+    transform: translate(-50%,-50%);
+    transition: transform 0.18s ease, width 0.2s, height 0.2s, opacity 0.2s;
+  }
+
+  /* ─── CANVAS PARTICLES ─────────────────────────── */
+  #particle-canvas {
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ─── MUSIC TOGGLE ─────────────────────────────── */
+  #music-btn {
+    position: fixed; top: 22px; right: 22px;
+    width: 48px; height: 48px;
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    border: 1.5px solid var(--glass-border);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; z-index: 1000;
+    transition: transform 0.25s, box-shadow 0.25s;
+    box-shadow: var(--shadow);
+    font-size: 20px;
+  }
+  #music-btn:hover { transform: scale(1.12); box-shadow: 0 0 0 6px rgba(74,157,224,0.15); }
+  .music-bars {
+    display: flex; align-items: flex-end; gap: 3px; height: 20px;
+  }
+  .bar {
+    width: 4px; background: var(--b4); border-radius: 2px;
+    animation: bounce 0.8s ease-in-out infinite alternate;
+  }
+  .bar:nth-child(1){ height:8px; animation-delay:0s; }
+  .bar:nth-child(2){ height:16px; animation-delay:0.2s; }
+  .bar:nth-child(3){ height:12px; animation-delay:0.4s; }
+  .bar:nth-child(4){ height:20px; animation-delay:0.15s; }
+  @keyframes bounce { to { height: 4px; } }
+  .music-bars.paused .bar { animation-play-state: paused; }
+  #music-btn .icon-mute { display: none; font-size: 20px; }
+  #music-btn.muted .music-bars { display: none; }
+  #music-btn.muted .icon-mute { display: block; }
+
+  /* ═══════════════════════════════════════════════
+     GIFT OPENING SCENE
+  ═══════════════════════════════════════════════ */
+  #gift-scene {
+    position: fixed; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 500;
+    background: radial-gradient(ellipse at 50% 40%, #c8e8ff 0%, #a6d4f7 40%, #7ab8f5 100%);
+    transition: opacity 0.9s ease, transform 0.9s ease;
+  }
+  #gift-scene.exit {
+    opacity: 0; transform: scale(1.06);
+    pointer-events: none;
+  }
+  .gift-prompt {
+    font-family: 'Sacramento', cursive;
+    font-size: clamp(1.5rem, 4vw, 2.4rem);
+    color: white;
+    text-shadow: 0 2px 20px rgba(33,118,174,0.4);
+    margin-bottom: 2.5rem;
+    animation: float-text 3s ease-in-out infinite;
+  }
+  @keyframes float-text {
+    0%,100%{ transform: translateY(0); }
+    50%{ transform: translateY(-8px); }
+  }
+
+  /* Gift Box 3D */
+  .gift-wrapper {
+    position: relative;
+    width: 180px; height: 220px;
+    cursor: pointer;
+    filter: drop-shadow(0 30px 60px rgba(33,118,174,0.4));
+    transform-style: preserve-3d;
+    animation: gift-float 3s ease-in-out infinite;
+    transition: filter 0.3s;
+  }
+  .gift-wrapper:hover { filter: drop-shadow(0 40px 80px rgba(33,118,174,0.6)); }
+  @keyframes gift-float {
+    0%,100%{ transform: translateY(0) rotateY(-8deg); }
+    50%{ transform: translateY(-18px) rotateY(8deg); }
+  }
+  .gift-wrapper.opening { animation: none !important; }
+
+  /* Box bottom */
+  .gift-box-body {
+    position: absolute; bottom: 0; left: 0;
+    width: 180px; height: 140px;
+    background: linear-gradient(135deg, #5baee8 0%, #2176ae 60%, #1a5f8c 100%);
+    border-radius: 6px 6px 10px 10px;
+    overflow: hidden;
+    box-shadow: inset -8px 0 20px rgba(0,0,0,0.12);
+  }
+  .gift-box-body::before {
+    content:''; position:absolute; top:0; left:50%; transform:translateX(-50%);
+    width:28px; height:100%;
+    background: linear-gradient(180deg,#fff3 0%,#fff1 100%);
+  }
+  .gift-box-body::after {
+    content:''; position:absolute; top:50%; left:0; transform:translateY(-50%);
+    width:100%; height:28px;
+    background: linear-gradient(90deg,#fff1 0%,#fff3 50%,#fff1 100%);
+  }
+
+  /* Box lid */
+  .gift-lid {
+    position: absolute; top: 48px; left: -8px;
+    width: 196px; height: 70px;
+    background: linear-gradient(135deg, #7ab8f5 0%, #4a9de0 60%, #2176ae 100%);
+    border-radius: 8px;
+    box-shadow: inset -8px 0 20px rgba(0,0,0,0.1), 0 6px 20px rgba(33,118,174,0.3);
+    transform-origin: center top;
+    transition: transform 1.2s cubic-bezier(0.34,1.56,0.64,1), opacity 0.8s;
+    overflow: hidden;
+    z-index: 2;
+  }
+  .gift-lid::before {
+    content:''; position:absolute; top:0; left:50%; transform:translateX(-50%);
+    width:28px; height:100%;
+    background: rgba(255,255,255,0.25);
+  }
+  .gift-lid.open {
+    transform: rotateX(-130deg) translateY(-30px);
+    opacity: 0;
+  }
+
+  /* Ribbon bow */
+  .gift-ribbon {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 180px; height: 220px;
+    z-index: 3; pointer-events: none;
+  }
+  .ribbon-v {
+    position: absolute; top: 48px; left: 50%; transform: translateX(-50%);
+    width: 28px; height: 172px;
+    background: linear-gradient(90deg, #a6d4f7, #fff, #a6d4f7);
+    border-radius: 2px;
+  }
+  .ribbon-h {
+    position: absolute; top: 118px; left: 0;
+    width: 180px; height: 28px;
+    background: linear-gradient(180deg, #a6d4f7, #fff, #a6d4f7);
+    border-radius: 2px;
+  }
+  .ribbon-lid-v {
+    position: absolute; top: 48px; left: 50%; transform: translateX(-50%);
+    width: 28px; height: 70px;
+    background: linear-gradient(90deg, #c8e8ff, #fff, #c8e8ff);
+    z-index:4;
+    border-radius: 2px;
+  }
+  .bow {
+    position: absolute; top: 22px; left: 50%; transform: translateX(-50%);
+    width: 100px; height: 60px;
+    z-index: 5;
+    transition: transform 1s ease, opacity 0.8s;
+  }
+  .bow.open { transform: translateX(-50%) translateY(-60px) scale(0); opacity: 0; }
+  .bow-loop {
+    position: absolute; width: 44px; height: 44px;
+    border-radius: 50% 50% 0 50%;
+    background: linear-gradient(135deg, #ddeeff, #a6d4f7);
+    border: 2px solid rgba(255,255,255,0.8);
+    box-shadow: 0 4px 12px rgba(33,118,174,0.2);
+  }
+  .bow-loop:first-child { left: 8px; transform: rotate(45deg); }
+  .bow-loop:last-child { right: 8px; transform: rotate(-45deg) scaleX(-1); }
+  .bow-center {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    width: 16px; height: 16px;
+    background: white;
+    border-radius: 50%;
+    border: 2px solid var(--b2);
+    z-index: 6;
+  }
+
+  /* Burst particles */
+  .burst { position:absolute; top:120px; left:90px; pointer-events:none; }
+  .burst-p {
+    position:absolute; width:8px; height:8px; border-radius:50%;
+    opacity:0; transform:translate(-50%,-50%);
+  }
+
+  /* Click hint */
+  .click-hint {
+    margin-top: 2rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.8);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    animation: pulse-hint 2s ease-in-out infinite;
+  }
+  @keyframes pulse-hint { 0%,100%{opacity:0.6;} 50%{opacity:1;} }
+
+  /* Replay btn */
+  #replay-btn {
+    display: none;
+    position: fixed; bottom: 28px; right: 28px;
+    z-index: 200;
+    padding: 10px 20px;
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    border: 1.5px solid var(--glass-border);
+    border-radius: 50px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    color: var(--b5);
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  #replay-btn:hover { transform: scale(1.05); box-shadow: 0 0 0 6px rgba(74,157,224,0.12); }
+
+  /* ═══════════════════════════════════════════════
+     MAIN SITE
+  ═══════════════════════════════════════════════ */
+  #main-site {
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    position: relative; z-index: 1;
+  }
+  #main-site.visible { opacity: 1; }
+
+  /* ─── HERO ─────────────────────────────────────── */
+  #hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+    padding: 6rem 1.5rem 4rem;
+    position: relative;
+    background: radial-gradient(ellipse at 50% 30%, #c8e8ff 0%, #ddeeff 45%, #f0f7ff 100%);
+    overflow: hidden;
+  }
+  .hero-glow {
+    position: absolute; top: -10%; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 500px;
+    background: radial-gradient(circle, rgba(122,184,245,0.35) 0%, transparent 70%);
+    pointer-events: none;
+    animation: glow-pulse 5s ease-in-out infinite;
+  }
+  @keyframes glow-pulse { 0%,100%{opacity:0.7;transform:translateX(-50%) scale(1);} 50%{opacity:1;transform:translateX(-50%) scale(1.12);} }
+
+  .hero-tag {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--b4);
+    background: var(--glass);
+    border: 1.5px solid var(--glass-border);
+    padding: 6px 18px;
+    border-radius: 50px;
+    backdrop-filter: blur(8px);
+    margin-bottom: 1.8rem;
+    opacity: 0; animation: fade-up 0.8s ease 0.2s forwards;
+  }
+  .hero-h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(3.5rem, 10vw, 7.5rem);
+    font-weight: 300;
+    line-height: 1.05;
+    color: var(--b5);
+    letter-spacing: -0.02em;
+    opacity: 0; animation: fade-up 0.9s ease 0.4s forwards;
+  }
+  .hero-h1 em { font-style: italic; color: var(--b4); }
+  .hero-sub {
+    font-family: 'Sacramento', cursive;
+    font-size: clamp(1.4rem, 4vw, 2.2rem);
+    color: var(--b4);
+    margin-top: 0.8rem;
+    opacity: 0; animation: fade-up 0.9s ease 0.65s forwards;
+  }
+  .hero-divider {
+    width: 60px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--b3), transparent);
+    margin: 2.5rem auto 1rem;
+    opacity: 0; animation: fade-up 0.8s ease 0.85s forwards;
+  }
+  .hero-msg {
+    font-size: 1.05rem; color: #4a6c8a;
+    max-width: 460px; line-height: 1.75;
+    opacity: 0; animation: fade-up 0.8s ease 1s forwards;
+  }
+  .scroll-cue {
+    position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    color: var(--b3); font-size: 0.72rem; letter-spacing: 0.18em;
+    text-transform: uppercase;
+    animation: fade-up 1s ease 1.4s forwards; opacity: 0;
+  }
+  .scroll-cue .arrow {
+    width: 18px; height: 18px; border-right: 2px solid var(--b3);
+    border-bottom: 2px solid var(--b3);
+    transform: rotate(45deg);
+    animation: arrow-bounce 1.5s ease-in-out infinite;
+  }
+  @keyframes arrow-bounce { 0%,100%{transform:rotate(45deg) translate(0,0);} 50%{transform:rotate(45deg) translate(4px,4px);} }
+
+  /* Floating hearts in hero */
+  .heart-float {
+    position: absolute; font-size: 1.2rem;
+    animation: heart-rise linear infinite;
+    opacity: 0;
+    pointer-events: none;
+  }
+  @keyframes heart-rise {
+    0%{ transform: translateY(0) scale(0.8); opacity:0.7; }
+    100%{ transform: translateY(-100vh) scale(1.2); opacity:0; }
+  }
+
+  @keyframes fade-up {
+    from{ opacity:0; transform:translateY(22px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  /* ─── SECTION COMMON ───────────────────────────── */
+  section { position: relative; z-index: 1; }
+  .section-label {
+    font-size: 0.72rem; letter-spacing: 0.25em; text-transform: uppercase;
+    color: var(--b4); margin-bottom: 0.6rem;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 300; color: var(--b5); margin-bottom: 1.5rem;
+  }
+  .reveal {
+    opacity: 0; transform: translateY(36px);
+    transition: opacity 0.9s ease, transform 0.9s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ─── LETTER SECTION ───────────────────────────── */
+  #letter {
+    padding: 7rem 1.5rem;
+    background: linear-gradient(180deg, #f0f7ff 0%, #e4f2ff 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .letter-container { max-width: 760px; width: 100%; text-align: center; }
+  .letter-card {
+    position: relative;
+    background: rgba(255,255,255,0.72);
+    backdrop-filter: blur(20px);
+    border: 1.5px solid rgba(255,255,255,0.9);
+    border-radius: var(--radius);
+    padding: 3.5rem 3rem;
+    box-shadow: 0 20px 80px rgba(74,157,224,0.15), 0 2px 0 rgba(255,255,255,0.9) inset;
+    text-align: left;
+    margin-top: 2rem;
+  }
+  .letter-card::before {
+    content:''; position:absolute; top:-1px; left:48px; right:48px; height:4px;
+    background: linear-gradient(90deg, var(--b2), var(--b3), var(--b2));
+    border-radius: 0 0 4px 4px;
+  }
+  .letter-lines {
+    position: absolute; inset: 0; overflow: hidden;
+    border-radius: var(--radius); pointer-events: none; opacity: 0.04;
+  }
+  .letter-lines::after {
+    content:''; position:absolute; inset:0;
+    background-image: repeating-linear-gradient(180deg,transparent,transparent 31px,var(--b3) 31px,var(--b3) 32px);
+    background-position: 0 56px;
+  }
+  .letter-date {
+    font-family: 'Sacramento', cursive; font-size: 1.1rem;
+    color: var(--b4); margin-bottom: 1.4rem;
+  }
+  .letter-greeting {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.7rem; font-style: italic;
+    color: var(--b5); margin-bottom: 1.5rem;
+  }
+  .letter-body {
+    font-size: 1rem; line-height: 2;
+    color: #3d5a73;
+  }
+  .letter-body p + p { margin-top: 1.2rem; }
+  .letter-sign {
+    margin-top: 2rem;
+    font-family: 'Sacramento', cursive;
+    font-size: 2rem; color: var(--b4);
+    text-align: right;
+  }
+  .letter-deco {
+    position: absolute; font-size: 5rem; opacity: 0.06;
+    pointer-events: none; font-family: serif;
+  }
+  .letter-deco.tl { top: 1rem; left: 1.5rem; }
+  .letter-deco.br { bottom: 1rem; right: 1.5rem; }
+
+  /* typing cursor */
+  .type-cursor {
+    display: inline-block; width: 2px; height: 1.1em;
+    background: var(--b4); vertical-align: middle;
+    animation: blink 0.9s step-end infinite;
+    margin-left: 2px;
+  }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+  /* ─── GALLERY SECTION ──────────────────────────── */
+  #gallery {
+    padding: 7rem 1.5rem;
+    background: linear-gradient(180deg, #e4f2ff 0%, #d0e8fa 100%);
+  }
+  .gallery-header { text-align: center; margin-bottom: 3rem; }
+  .gallery-grid {
+    max-width: 1100px; margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1.8rem;
+  }
+  .polaroid {
+    background: white;
+    border-radius: 6px;
+    padding: 14px 14px 50px;
+    box-shadow: 0 8px 32px rgba(74,157,224,0.14), 0 2px 8px rgba(0,0,0,0.05);
+    cursor: pointer;
+    transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.35s;
+    position: relative;
+    overflow: hidden;
+  }
+  .polaroid:nth-child(odd) { transform: rotate(-1.5deg); }
+  .polaroid:nth-child(even) { transform: rotate(1.2deg); }
+  .polaroid:hover {
+    transform: rotate(0deg) scale(1.06) translateY(-8px) !important;
+    box-shadow: 0 24px 60px rgba(74,157,224,0.28);
+    z-index: 10;
+  }
+  .polaroid img {
+    width: 100%; aspect-ratio: 4/3; object-fit: cover;
+    border-radius: 2px; display: block;
+    transition: filter 0.3s;
+  }
+  .polaroid:hover img { filter: brightness(1.04) saturate(1.1); }
+  .polaroid-caption {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 50px; display: flex; align-items: center; justify-content: center;
+    font-family: 'Sacramento', cursive; font-size: 1.2rem; color: #5a7a95;
+  }
+  .polaroid-glow {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(122,184,245,0.18), transparent);
+    opacity: 0; transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .polaroid:hover .polaroid-glow { opacity: 1; }
+
+  /* Lightbox */
+  #lightbox {
+    position: fixed; inset: 0; z-index: 2000;
+    background: rgba(10,30,50,0.88);
+    backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.35s;
+  }
+  #lightbox.open { opacity: 1; pointer-events: all; }
+  #lightbox img {
+    max-width: 90vw; max-height: 85vh;
+    border-radius: 14px;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.5);
+    transform: scale(0.88);
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  #lightbox.open img { transform: scale(1); }
+  #lightbox .lb-close {
+    position: absolute; top: 20px; right: 24px;
+    font-size: 2rem; color: white; cursor: pointer;
+    opacity: 0.7; transition: opacity 0.2s, transform 0.2s;
+  }
+  #lightbox .lb-close:hover { opacity: 1; transform: rotate(90deg); }
+
+  /* ─── DREAM / HOPE SECTION ─────────────────────── */
+  #dream {
+    padding: 7rem 1.5rem;
+    background: linear-gradient(180deg, #d0e8fa 0%, #c0dff8 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .dream-container {
+    max-width: 1000px;
+    width: 100%;
+    position: relative;
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(33,118,174,0.2);
+  }
+  .dream-image-wrapper {
+    position: relative;
+    width: 100%;
+    height: 70vh; /* Membuat foto tinggi dan besar */
+    min-height: 400px;
+  }
+  .dream-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* Agar foto tidak peyang */
+    display: block;
+  }
+  .dream-overlay {
+    position: absolute;
+    inset: 0;
+    /* Efek gelap di bawah agar teks selalu terbaca jelas */
+    background: linear-gradient(to top, rgba(10,30,50,0.85) 0%, rgba(10,30,50,0.3) 40%, transparent 100%);
+  }
+  .dream-caption {
+    position: absolute;
+    bottom: 12%;
+    left: 8%;
+    right: 8%;
+    text-align: center;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-style: italic;
+    color: white;
+    text-shadow: 0 4px 15px rgba(0,0,0,0.6);
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+  }
+
+  /* ─── FOOTER ───────────────────────────────────── */
+  #footer {
+    padding: 5rem 1.5rem 3.5rem;
+    background: linear-gradient(180deg, #c0dff8 0%, #a6d4f7 100%);
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .footer-msg {
+    font-family: 'Sacramento', cursive;
+    font-size: clamp(2.2rem, 6vw, 4rem);
+    color: white;
+    text-shadow: 0 4px 20px rgba(33,118,174,0.3);
+    margin-bottom: 1.2rem;
+  }
+  .footer-sub {
+    font-size: 0.85rem; color: rgba(255,255,255,0.75);
+    letter-spacing: 0.12em; text-transform: uppercase;
+  }
+  .footer-hearts {
+    margin: 2rem auto 0;
+    font-size: 1.4rem; letter-spacing: 0.6rem; opacity: 0.6;
+  }
+  .footer-wave {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 70px; overflow: hidden;
+  }
+  .footer-wave svg { width: 100%; height: 100%; }
+
+  /* ─── MOBILE ───────────────────────────────────── */
+  @media(max-width:700px){
+    .letter-card{ padding:2.4rem 1.4rem; }
+    .timeline-track::before{ left:24px; }
+    .tl-item,.tl-item:nth-child(even){ flex-direction:column; gap:0; }
+    .tl-item:nth-child(odd) .tl-card,
+    .tl-item:nth-child(even) .tl-card{ margin:0 0 0 54px; }
+    .tl-dot{ left:24px; }
+    #cursor,#cursor-ring{ display:none; }
+    body{ cursor:auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- CANVAS -->
+<canvas id="particle-canvas"></canvas>
+
+<!-- MUSIC TOGGLE -->
+<button id="music-btn" title="Toggle music" aria-label="Toggle music">
+  <div class="music-bars" id="bars">
+    <div class="bar"></div><div class="bar"></div>
+    <div class="bar"></div><div class="bar"></div>
+  </div>
+  <span class="icon-mute">🔇</span>
+</button>
+
+<!-- REPLAY BUTTON -->
+<button id="replay-btn">🎁 Replay Opening</button>
+
+<!-- ══════════════════════════════════════════════════
+     GIFT SCENE
+══════════════════════════════════════════════════ -->
+<div id="gift-scene">
+  <p class="gift-prompt">A little something for you…</p>
+
+  <div class="gift-wrapper" id="gift" role="button" aria-label="Click to open gift">
+    <!-- Box body -->
+    <div class="gift-box-body"></div>
+
+    <!-- Ribbon horizontal (body) -->
+    <div class="gift-ribbon">
+      <div class="ribbon-h"></div>
+      <div class="ribbon-v"></div>
+    </div>
+
+    <!-- Lid -->
+    <div class="gift-lid" id="gift-lid">
+      <div class="ribbon-lid-v"></div>
+    </div>
+
+    <!-- Bow -->
+    <div class="bow" id="gift-bow">
+      <div class="bow-loop"></div>
+      <div class="bow-loop"></div>
+      <div class="bow-center"></div>
+    </div>
+
+    <!-- Burst particles -->
+    <div class="burst" id="burst"></div>
+  </div>
+
+  <p class="click-hint">✦ Click to open ✦</p>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     MAIN SITE
+══════════════════════════════════════════════════ -->
+<div id="main-site">
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="hero-glow"></div>
+    <div class="hero-tag">A very special day 🎂</div>
+    <h1 class="hero-h1">Happy Birthday<br><em>Intan Yunita</em> 💙</h1>
+    <p class="hero-sub">Wishing you all the magic in the world</p>
+    <div class="hero-divider"></div>
+    <p class="hero-msg">Today the universe smiles a little wider, the stars shine a little brighter — all because you exist in this world.</p>
+    <div class="scroll-cue">
+      <span>Scroll</span>
+      <div class="arrow"></div>
+    </div>
+  </section>
+
+  <!-- LETTER -->
+  <section id="letter">
+    <div class="letter-container">
+      <div class="reveal">
+        <p class="section-label">From the heart</p>
+        <h2 class="section-title">A Letter for You</h2>
+      </div>
+      <div class="letter-card reveal" id="letter-card">
+        <div class="letter-lines"></div>
+        <div class="letter-deco tl">❝</div>
+        <div class="letter-deco br">❞</div>
+        <p class="letter-date" id="letter-date"></p>
+        <p class="letter-greeting">My dearest Intan,</p>
+        <div class="letter-body" id="letter-body"></div>
+        <p class="letter-sign">With all my love 💙</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALLERY -->
+  <section id="gallery">
+    <div class="gallery-header reveal">
+      <p class="section-label">Captured moments</p>
+      <h2 class="section-title">A Gallery of Memories</h2>
+    </div>
+    <div class="gallery-grid" id="gallery-grid"></div>
+  </section>
+
+  <!-- TIMELINE -->
+ <section id="dream">
+    <div class="dream-container reveal">
+      <div class="dream-image-wrapper">
+        <img src="swiss.png" alt="Swiss Dream" class="dream-img">
+        <div class="dream-overlay"></div>
+        <div class="dream-caption">
+          "Semoga nanti ada hari dimana kita duduk di bangku pegunungan swiss buat liburan"
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer id="footer">
+    <div class="footer-wave">
+      <svg viewBox="0 0 1440 70" preserveAspectRatio="none">
+        <path d="M0,40 C360,80 1080,0 1440,40 L1440,0 L0,0 Z" fill="#c0dff8"/>
+      </svg>
+    </div>
+    <p class="footer-msg reveal">Happy Birthday — may every wish come true</p>
+    <p class="footer-sub reveal">By Hesi imoet tiada tanding pacar james cortis💙</p>
+    <div class="footer-hearts reveal">💙 ✦ 💙 ✦ 💙</div>
+  </footer>
+
+</div><!-- /main-site -->
+
+<!-- LIGHTBOX -->
+<div id="lightbox">
+  <span class="lb-close" id="lb-close">✕</span>
+  <img id="lb-img" src="" alt="Memory">
+</div>
+
+<script>
+// 1. DATA CONTENT
+const LETTER_TEXT = [
+    "Ga kerasa ya kita udah makin gede aja. Padahal kemarin kan masih ngerasa cowo 18 tahun itu tua. Ternyata sekarang kita yang tua. Dipikir-pikir udah jauh juga kita. Kenalan masing-masing udah makin banyak. Hidup udah makin berubah. Masalah masing-masing udah bisa dihandle sendiri. Udah bisa cari uang, udah bisa jalan-jalan sendiri, pake baju sesuka hati. Ga tau gimana rasanya besok-besok liat sesama kita di pelaminan hahahaha. Ya semoga aja deh kita masih dikasih umur sama Allah biar bisa ngerasain banyak hal lagi. Maaf banget udah jarang chatting karena kita udah sibuk sama dunia masing-masing. Nanti kamu pulang kita jalan bareng. Harus pokoknya mah. Nanti kalo aku lulus aku juga mau kerja di luar negeri. Trus kalo kita udah kaya, kita liburan bertiga anjayyy. btw Happy birthday ya, sedih banget kita udah jarang interaksi, gada foto bareng. Tapi seneng juga liat lu nya makin happy di sana. semoga yang lu mau bisa tercapai. Sehat-sehat terus. Aku sama Ajeng ntar nungguin lu balik. Pokoknya wish u all the best deh. Happy birthday ya besti maharani! 💙"
+];
+
+const PHOTOS = [
+    { url: 'foto1.jpeg', caption: 'Ini kita pas SMA' },
+    { url: 'foto2.jpeg', caption: 'Ini pas kelulusan' },
+    { url: 'foto3.jpeg', caption: 'ini pas konadangan ibu elsa' },
+    { url: 'foto4.jpeg', caption: 'Ultah Ajeng' },
+    { url: 'foto11.jpeg', caption: 'Photobooth' },
+    { url: 'foto12.jpeg', caption: 'Ini pas foto berdua hahaha' },
+    { url: 'foto5.jpeg', caption: 'last photobooth' },
+    { url: 'foto6.jpeg', caption: 'Mandi pantai' },
+    { url: 'foto7.jpeg', caption: 'Tukeran surat sampe nangis' },
+    { url: 'foto8.jpeg', caption: 'Last jalan bareng' },
+    { url: 'foto9.jpeg', caption: 'Karaoke' },
+    { url: 'foto10.jpeg', caption: 'Intan berangkat, tapi ajeng lagi kerja' },
+];
+
+
+
+// 2. DOM ELEMENTS
+const musicBtn = document.getElementById('music-btn');
+const bars = document.getElementById('bars');
+const gift = document.getElementById('gift');
+const lid = document.getElementById('gift-lid');
+const bow = document.getElementById('gift-bow');
+const giftScene = document.getElementById('gift-scene');
+const mainSite = document.getElementById('main-site');
+const replayBtn = document.getElementById('replay-btn');
+const letterBody = document.getElementById('letter-body');
+
+// 3. MUSIC LOGIC
+// Pastikan file 'music.mp3' ada di folder yang sama
+const audio = new Audio('music.mp3'); 
+audio.loop = true;
+let isPlaying = false;
+
+function toggleMusic() {
+    if (isPlaying) {
+        audio.pause();
+        musicBtn.classList.add('muted');
+        bars.classList.add('paused');
+    } else {
+        audio.play().catch(e => console.log("Musik butuh interaksi user dulu"));
+        musicBtn.classList.remove('muted');
+        bars.classList.remove('paused');
+    }
+    isPlaying = !isPlaying;
+}
+
+musicBtn.addEventListener('click', toggleMusic);
+
+// 4. GIFT OPENING LOGIC
+gift.addEventListener('click', () => {
+    // Jalankan musik saat buka kado jika belum nyala
+    if(!isPlaying) toggleMusic();
+
+    // Animasi Box
+    lid.classList.add('open');
+    bow.classList.add('open');
+    
+    setTimeout(() => {
+        giftScene.classList.add('exit');
+        mainSite.classList.add('visible');
+        replayBtn.style.display = 'block';
+        startTyping(); // Mulai ngetik surat
+        initGallery(); // Muat foto
+    }, 1000);
+});
+
+// 5. TYPING EFFECT FOR LETTER
+function startTyping() {
+    letterBody.innerHTML = '';
+    let paraIndex = 0;
+    
+    function typePara() {
+        if (paraIndex < LETTER_TEXT.length) {
+            const p = document.createElement('p');
+            letterBody.appendChild(p);
+            let charIndex = 0;
+            let text = LETTER_TEXT[paraIndex];
+            
+            const timer = setInterval(() => {
+                p.textContent += text[charIndex];
+                charIndex++;
+                if (charIndex >= text.length) {
+                    clearInterval(timer);
+                    paraIndex++;
+                    setTimeout(typePara, 500);
+                }
+            }, 30);
+        }
+    }
+    typePara();
+}
+
+// 6. GALLERY & TIMELINE LOADERS
+function initGallery() {
+    const grid = document.getElementById('gallery-grid');
+    grid.innerHTML = '';
+    PHOTOS.forEach(photo => {
+        const div = document.createElement('div');
+        div.className = 'polaroid reveal';
+        div.innerHTML = `
+            <img src="${photo.url}" alt="Memory">
+            <div class="polaroid-caption">${photo.caption}</div>
+        `;
+        div.onclick = () => {
+            document.getElementById('lb-img').src = photo.url;
+            document.getElementById('lightbox').classList.add('open');
+        };
+        grid.appendChild(div);
+    });
+}
+
+
+
+// 7. LIGHTBOX & REPLAY
+document.getElementById('lb-close').onclick = () => {
+    document.getElementById('lightbox').classList.remove('open');
+};
+
+replayBtn.onclick = () => {
+    location.reload();
+};
+
+// 8. REVEAL ON SCROLL
+window.addEventListener('scroll', () => {
+    const reveals = document.querySelectorAll('.reveal');
+    reveals.forEach(el => {
+        const windowHeight = window.innerHeight;
+        const revealTop = el.getBoundingClientRect().top;
+        if (revealTop < windowHeight - 50) {
+            el.classList.add('visible');
+        }
+    });
+});
+
+// Cursor and Particles (Keeping your existing logic)
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0, my=0, rx=0, ry=0;
+document.addEventListener('mousemove', e=>{
+    mx=e.clientX; my=e.clientY;
+    cursor.style.left=mx+'px'; cursor.style.top=my+'px';
+});
+(function animRing(){
+    rx += (mx-rx)*0.14; ry += (my-ry)*0.14;
+    ring.style.left=rx+'px'; ring.style.top=ry+'px';
+    requestAnimationFrame(animRing);
+})();
+</script>
+</body>
+</html>
